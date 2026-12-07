@@ -1,0 +1,29 @@
+name: Publish to CocoaPods Trunk
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify CocoaPods token secret
+        env:
+          TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing COCOAPODS_TRUNK_TOKEN secret."
+            exit 1
+          fi
+      - name: Run Swift Package tests
+        run: swift test
+      - name: Validate podspec
+        run: pod lib lint UlaqCore.podspec --allow-warnings
+      - name: Push to CocoaPods Trunk
+        env:
+          COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+        run: pod trunk push UlaqCore.podspec --allow-warnings
