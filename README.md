@@ -46,17 +46,19 @@ dependencies: [
 ]
 ```
 
-### CocoaPods
+### CocoaPods (Legacy)
+
+> **Note:** CocoaPods Trunk became read-only on December 2, 2026. Swift Package Manager is the recommended installation method. For existing CocoaPods projects, reference the repository tag directly:
 
 ```ruby
 target 'MyApp' do
-  pod 'UlaqCore', '~> 1.0'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.0.0'
 end
 
 # Optional: for background delivered receipts while app is terminated
 target 'NotificationService' do
   use_frameworks!
-  pod 'UlaqCore', '~> 1.0'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.0.0'
 end
 ```
 
