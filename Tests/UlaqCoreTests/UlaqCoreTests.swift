@@ -51,4 +51,24 @@ final class UlaqCoreTests: XCTestCase {
     XCTAssertNil(UlaqConfig.userId())
     XCTAssertTrue(UlaqConfig.isUserIdCleared())
   }
+
+  func testIsFidDistinguishesValidFidsFromLegacyTokensAndGarbage() {
+    XCTAssertTrue(UlaqCore.isFid("dK3x9aB2cE4fG5hI6jK7lM"))
+    XCTAssertTrue(UlaqCore.isFid("  c0_9-aB2cE4fG5hI6jK7lM  "))
+    XCTAssertFalse(UlaqCore.isFid("aK3x9aB2cE4fG5hI6jK7lM"))
+    XCTAssertFalse(UlaqCore.isFid("short-random-token-123"))
+    XCTAssertFalse(UlaqCore.isFid("dK3x9aB2cE4fG5hI6jK7lM:APA91b" + String(repeating: "x", count: 120)))
+    XCTAssertFalse(UlaqCore.isFidEnabled())
+  }
+
+  func testRegistrationPersistenceRoundTrip() {
+    UlaqConfig.clearRegistration()
+    XCTAssertNil(UlaqConfig.registration())
+
+    UlaqConfig.setRegistration("  dK3x9aB2cE4fG5hI6jK7lM  ")
+    XCTAssertEqual(UlaqConfig.registration(), "dK3x9aB2cE4fG5hI6jK7lM")
+
+    UlaqConfig.clearRegistration()
+    XCTAssertNil(UlaqConfig.registration())
+  }
 }

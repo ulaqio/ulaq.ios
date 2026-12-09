@@ -20,8 +20,15 @@ final class PushManagerExample: NSObject, UNUserNotificationCenterDelegate {
     print("Ulaq clientId: \(clientId)")
   }
 
+  /// Firebase Messaging 13+ FID mode callback (`messaging(_:didReceiveRegistration:)`).
+  func onFidRegistered(_ installationId: String) {
+    UlaqCore.syncFid(installationId)
+  }
+
+  /// Legacy FCM token callback (`messaging(_:didReceiveRegistrationToken:)`)
+  /// during Google's migration window.
   func onFcmTokenReceived(_ fcmToken: String) {
-    UlaqClient.hello(token: fcmToken)
+    UlaqCore.syncRegistration(fcmToken)
   }
 
   func onUserSignedIn(userId: String) {

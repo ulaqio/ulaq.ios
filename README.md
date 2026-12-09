@@ -1,7 +1,7 @@
 # Ulaq iOS SDK (`UlaqCore`)
 
 [![CI](https://github.com/ulaqio/ulaq.ios/actions/workflows/ci.yml/badge.svg)](https://github.com/ulaqio/ulaq.ios/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.0.0-0ea5e9)](https://github.com/ulaqio/ulaq.ios/releases)
+[![Version](https://img.shields.io/badge/version-1.1.0-0ea5e9)](https://github.com/ulaqio/ulaq.ios/releases)
 [![Platform](https://img.shields.io/badge/iOS-15.0%2B-22c55e)](https://developer.apple.com/ios/)
 [![SPM](https://img.shields.io/badge/SPM-compatible-f97316)](Package.swift)
 [![License: MIT](https://img.shields.io/badge/license-MIT-zinc)](LICENSE)
@@ -17,6 +17,7 @@ Official native iOS (Swift / Objective-C) SDK for **[Ulaq](https://ulaq.io)** �
 - **Zero Dependencies:** Pure `Foundation` + `CommonCrypto` — zero UIKit or third-party dependencies, making it fast and safe inside memory-constrained Notification Service Extensions (NSE).
 - **Terminated Background Delivery Receipts:** Shared App Group (`group.<mainBundleId>`) allows your NSE target to send HMAC-signed `delivered` receipts even when your app is closed.
 - **Multi-Device `userId` Fan-out:** Bind logged-in users via `UlaqCore.identify()` and unlink cleanly via `UlaqCore.logout()`.
+- **FCM FID + Legacy Token Migration Support:** First-class support for Firebase Messaging 13+ **Firebase Installation IDs (FIDs)** via `UlaqCore.syncFid(_:)` alongside legacy FCM registration tokens (`didReceiveRegistrationToken`) during Google's migration window.
 - **App Store Privacy Manifest:** Ships with `PrivacyInfo.xcprivacy` declaring `UserDefaults` (`CA92.1` and `1C8F.1`).
 - **24h Deduplication & 48h Retry Queue:** Avoids redundant `/hi` traffic and persists failed receipts across offline periods.
 - **QA Test Devices:** Toggle `isTestDevice: true` in debug/TestFlight builds for one-click targeting in the Ulaq console.
@@ -42,7 +43,7 @@ Or in `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/ulaqio/ulaq.ios.git", from: "1.0.0"),
+  .package(url: "https://github.com/ulaqio/ulaq.ios.git", from: "1.1.0"),
 ]
 ```
 
@@ -52,13 +53,13 @@ dependencies: [
 
 ```ruby
 target 'MyApp' do
-  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.0.0'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.0'
 end
 
 # Optional: for background delivered receipts while app is terminated
 target 'NotificationService' do
   use_frameworks!
-  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.0.0'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.0'
 end
 ```
 
@@ -66,7 +67,18 @@ end
 
 ## Quickstart
 
-### 1. Configure in `AppDelegate` & Track Opens
+### 1. Enable FID Mode in `Info.plist` (Recommended)
+
+Unlike Android (which can enable FID automatically via manifest merge), iOS requires adding this key to your host app's `Info.plist` so Firebase Messaging 13+ registers via **Firebase Installation ID (FID)**:
+
+```xml
+<key>FirebaseMessagingInstallationIdEnabled</key>
+<true/>
+```
+
+> **Legacy migration compatibility:** If this key is omitted, Firebase uses legacy FCM tokens (`didReceiveRegistrationToken`) and `UlaqCore` continues to support them throughout Google's transition period.
+
+### 2. Configure in `AppDelegate` & Track Opens
 
 Find your **Project ID (PID)** under *Settings* and your **Stats Key** under *Keys → Stats Keys* in [ulaq.io](https://ulaq.io).
 
@@ -101,13 +113,22 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
       enableLogs: isDebug
     )
 
+    // When FirebaseMessagingInstallationIdEnabled = YES in Info.plist (FID mode):
+    // Messaging.messaging().register { _ in }
+
     return true
   }
 
-  // Sync FCM token whenever Firebase refreshes it
+  // Firebase Messaging 13+ FID mode (Info.plist: FirebaseMessagingInstallationIdEnabled = YES)
+  func messaging(_ messaging: Messaging, didReceiveRegistration installationId: String?) {
+    guard let installationId else { return }
+    UlaqCore.syncFid(installationId)
+  }
+
+  // Legacy FCM token callback (kept for migration window when FID mode is off)
   func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
     guard let fcmToken else { return }
-    UlaqClient.hello(token: fcmToken)
+    UlaqCore.syncRegistration(fcmToken)
   }
 
   // Report opened receipt when the user taps a notification
@@ -123,7 +144,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
 }
 ```
 
-### 2. Multi-Device User Targeting (`userId`)
+### 3. Multi-Device User Targeting (`userId`)
 
 ```swift
 // Bind after user sign-in
@@ -133,7 +154,7 @@ UlaqCore.identify("user_42")
 UlaqCore.logout()
 ```
 
-### 3. Background Delivered Receipts via Notification Service Extension (Optional)
+### 4. Background Delivered Receipts via Notification Service Extension (Optional)
 
 1. In Xcode, add the **App Groups** capability to **both** your main app target and your Notification Service Extension target using the exact identifier **`group.<mainBundleId>`** (e.g. `com.example.app` → `group.com.example.app`).
 2. Link `UlaqCore` to the Notification Service Extension target.
@@ -168,7 +189,11 @@ See the full sample files in [`Examples/`](Examples/).
 | Method | Description |
 |---|---|
 | `UlaqCore.configure(projectId:statsKey:...)` | Persists credentials, collects native metadata, sends `/hi`, returns persistent `clientId`. |
-| `UlaqClient.hello(token:)` | Syncs updated FCM token or device metadata (24h deduped). |
+| `UlaqCore.syncFid(_:)` | Syncs a Firebase Installation ID (FID) via `/hi` (24h deduped). |
+| `UlaqCore.syncRegistration(_:)` | Syncs either a FID or legacy FCM registration token via `/hi`. |
+| `UlaqCore.syncToken(_:)` *(deprecated)* | Legacy alias for syncing an FCM token (kept for migration compatibility). |
+| `UlaqClient.hello(fid:token:...)` | Syncs updated FID/token or device metadata (24h deduped). |
+| `UlaqCore.isFid(_:)` / `UlaqCore.isFidEnabled()` | Checks FID string format / reads `FirebaseMessagingInstallationIdEnabled` from `Info.plist`. |
 | `UlaqCore.identify(_:)` | Associates this device with `userId` (1..128 chars) and syncs `/hi`. |
 | `UlaqCore.logout()` | Unlinks `userId` and syncs `/hi` with `"userId": ""`. |
 | `UlaqCore.handleNotification(_:completion:)` | Reports `delivered` (`1`) receipt from APNs `userInfo` (ideal for NSE). |
