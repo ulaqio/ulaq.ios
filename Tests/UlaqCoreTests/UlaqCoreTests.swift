@@ -55,6 +55,8 @@ final class UlaqCoreTests: XCTestCase {
   func testIsFidDistinguishesValidFidsFromLegacyTokensAndGarbage() {
     XCTAssertTrue(UlaqCore.isFid("dK3x9aB2cE4fG5hI6jK7lM"))
     XCTAssertTrue(UlaqCore.isFid("  c0_9-aB2cE4fG5hI6jK7lM  "))
+    XCTAssertTrue(UlaqCore.isFid("cqQdF_tJux8"))
+    XCTAssertTrue(UlaqCore.isFid("  A0_9-bC2dE4  "))
     XCTAssertFalse(UlaqCore.isFid("aK3x9aB2cE4fG5hI6jK7lM"))
     XCTAssertFalse(UlaqCore.isFid("short-random-token-123"))
     XCTAssertFalse(UlaqCore.isFid("dK3x9aB2cE4fG5hI6jK7lM:APA91b" + String(repeating: "x", count: 120)))

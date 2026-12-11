@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Accepted 11-character legacy Firebase Instance IDs alongside 22-character FIDs in `UlaqClient.isFid(_:)` / `UlaqCore.isFid(_:)`.
+
 ## 1.1.0
 
 - Added full **Firebase Installation ID (FID)** support alongside legacy FCM registration tokens during Google's migration period (logs a diagnostic reminder when `FirebaseMessagingInstallationIdEnabled` is missing from `Info.plist`).

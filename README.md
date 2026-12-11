@@ -1,7 +1,7 @@
 # Ulaq iOS SDK (`UlaqCore`)
 
 [![CI](https://github.com/ulaqio/ulaq.ios/actions/workflows/ci.yml/badge.svg)](https://github.com/ulaqio/ulaq.ios/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.1.0-0ea5e9)](https://github.com/ulaqio/ulaq.ios/releases)
+[![Version](https://img.shields.io/badge/version-1.1.1-0ea5e9)](https://github.com/ulaqio/ulaq.ios/releases)
 [![Platform](https://img.shields.io/badge/iOS-15.0%2B-22c55e)](https://developer.apple.com/ios/)
 [![SPM](https://img.shields.io/badge/SPM-compatible-f97316)](Package.swift)
 [![License: MIT](https://img.shields.io/badge/license-MIT-zinc)](LICENSE)
@@ -43,7 +43,7 @@ Or in `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/ulaqio/ulaq.ios.git", from: "1.1.0"),
+  .package(url: "https://github.com/ulaqio/ulaq.ios.git", from: "1.1.1"),
 ]
 ```
 
@@ -53,13 +53,13 @@ dependencies: [
 
 ```ruby
 target 'MyApp' do
-  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.0'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.1'
 end
 
 # Optional: for background delivered receipts while app is terminated
 target 'NotificationService' do
   use_frameworks!
-  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.0'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.1'
 end
 ```
 
