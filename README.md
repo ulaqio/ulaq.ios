@@ -1,7 +1,7 @@
 # Ulaq iOS SDK (`UlaqCore`)
 
 [![CI](https://github.com/ulaqio/ulaq.ios/actions/workflows/ci.yml/badge.svg)](https://github.com/ulaqio/ulaq.ios/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.1.1-0ea5e9)](https://github.com/ulaqio/ulaq.ios/releases)
+[![Version](https://img.shields.io/badge/version-1.2.0-0ea5e9)](https://github.com/ulaqio/ulaq.ios/releases)
 [![Platform](https://img.shields.io/badge/iOS-15.0%2B-22c55e)](https://developer.apple.com/ios/)
 [![SPM](https://img.shields.io/badge/SPM-compatible-f97316)](Package.swift)
 [![License: MIT](https://img.shields.io/badge/license-MIT-zinc)](LICENSE)
@@ -43,7 +43,7 @@ Or in `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/ulaqio/ulaq.ios.git", from: "1.1.1"),
+  .package(url: "https://github.com/ulaqio/ulaq.ios.git", from: "1.2.0"),
 ]
 ```
 
@@ -53,13 +53,13 @@ dependencies: [
 
 ```ruby
 target 'MyApp' do
-  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.1'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.2.0'
 end
 
 # Optional: for background delivered receipts while app is terminated
 target 'NotificationService' do
   use_frameworks!
-  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.1.1'
+  pod 'UlaqCore', :git => 'https://github.com/ulaqio/ulaq.ios.git', :tag => '1.2.0'
 end
 ```
 
@@ -197,7 +197,8 @@ See the full sample files in [`Examples/`](Examples/).
 | `UlaqCore.identify(_:)` | Associates this device with `userId` (1..128 chars) and syncs `/hi`. |
 | `UlaqCore.logout()` | Unlinks `userId` and syncs `/hi` with `"userId": ""`. |
 | `UlaqCore.handleNotification(_:completion:)` | Reports `delivered` (`1`) receipt from APNs `userInfo` (ideal for NSE). |
-| `UlaqCore.handleOpened(_:completion:)` | Reports `opened` (`2`) receipt from APNs `userInfo`. |
+| `UlaqCore.handleOpened(_:completion:)` | Reports `opened` (`2`) receipt from APNs `userInfo` (48h deduped). |
+| `UlaqCore.handleNotificationResponse(_:completion:)` | Reports `opened` (`2`) receipt from a `UNNotificationResponse` while ignoring dismiss actions. |
 | `UlaqCore.setTestDevice(_:)` | Toggles QA test-device grouping in Ulaq Console and syncs `/hi`. |
 | `UlaqCore.clientId()` | Returns the stable lowercase UUIDv4 install ID. |
 | `UlaqCore.userId()` | Returns the currently bound `userId`, or `nil`. |

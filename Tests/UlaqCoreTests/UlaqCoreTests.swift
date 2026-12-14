@@ -73,4 +73,40 @@ final class UlaqCoreTests: XCTestCase {
     UlaqConfig.clearRegistration()
     XCTAssertNil(UlaqConfig.registration())
   }
+
+  func testExtractNidSupportsDirectNestedAndPayloadJson() {
+    XCTAssertEqual(UlaqClient.extractNid(from: ["nid": "haber-1187081"]), "haber-1187081")
+    XCTAssertEqual(UlaqClient.extractNid(from: ["data": ["nid": " ilan-87233 "]]), "ilan-87233")
+    XCTAssertEqual(
+      UlaqClient.extractNid(from: ["payload": "{\"nid\":\"local-42\",\"type\":\"news\"}"]),
+      "local-42"
+    )
+    XCTAssertEqual(
+      UlaqClient.extractNid(from: ["payload": "{\"data\":{\"nid\":\"nested-9\"}}"]),
+      "nested-9"
+    )
+    XCTAssertNil(UlaqClient.extractNid(from: ["payload": "not-json"]))
+    XCTAssertNil(UlaqClient.extractNid(from: ["nid": "bad nid!"]))
+  }
+
+  func testTryEnqueueReceiptDeduplicatesPendingAndSentReceipts() {
+    UlaqConfig.clearSentReceipts()
+    _ = UlaqConfig.drainPending()
+    let item = UlaqPending(kind: .receipt, nid: "dedup-test-1", status: UlaqClient.statusOpened)
+    // First enqueue succeeds; second identical enqueue is deduplicated.
+    XCTAssertTrue(UlaqConfig.tryEnqueueReceipt(item))
+    XCTAssertFalse(UlaqConfig.tryEnqueueReceipt(item))
+    // Different status for same nid is independent.
+    let delItem = UlaqPending(kind: .receipt, nid: "dedup-test-1", status: UlaqClient.statusDelivered)
+    XCTAssertTrue(UlaqConfig.tryEnqueueReceipt(delItem))
+
+    // Once marked sent and removed from pending, re-enqueuing within 48h is rejected.
+    UlaqConfig.removePending(item)
+    UlaqConfig.markReceiptSent(nid: "dedup-test-1", status: UlaqClient.statusOpened)
+    XCTAssertFalse(UlaqConfig.tryEnqueueReceipt(item))
+
+    // Cleanup test state.
+    UlaqConfig.removePending(delItem)
+    UlaqConfig.clearSentReceipts()
+  }
 }

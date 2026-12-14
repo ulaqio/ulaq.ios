@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Added automatic non-destructive cold-start open tracking via `UIApplicationDidFinishLaunchingNotification` and `UlaqCore.handleNotificationResponse(_:completion:)` (ignoring `UNNotificationDismissActionIdentifier`).
+- Extended `extractNid` to parse direct `nid`, nested `data.nid`, and JSON `payload` strings from local notification plugins.
+- Added 48-hour persistent App Group receipt deduplication (`ulaq.sent_receipts`) to prevent duplicate `delivered`/`opened` requests across NSE, lifecycle hooks, and host callbacks.
+- Made NSE delivery receipt jitter Low Power Mode–aware (`0s` in Low Power Mode, `0..2s` normal) to improve delivery receipt completion rate.
+
 ## 1.1.1
 
 - Accepted 11-character legacy Firebase Instance IDs alongside 22-character FIDs in `UlaqClient.isFid(_:)` / `UlaqCore.isFid(_:)`.
