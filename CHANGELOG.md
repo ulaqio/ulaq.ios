@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Added silent notification recall support (`isRecallNotification`, `cancelNotification`, `handleBackgroundNotification`) in both main app and Notification Service Extension (`NSE`) targets.
+- Added granular `UlaqForegroundOptions` (`enabled`, `alert`, `sound`, `badge`) and `foregroundPresentationOptions(for:)` alongside `setShowForegroundNotifications(_:)`.
+- Aligned `nid` validation (`^[A-Za-z0-9._:-]{1,128}$`, rejecting `.` and `..`) across all SDKs and backend endpoints.
+
 ## 1.2.0
 
 - Added automatic non-destructive cold-start open tracking via `UIApplicationDidFinishLaunchingNotification` and `UlaqCore.handleNotificationResponse(_:completion:)` (ignoring `UNNotificationDismissActionIdentifier`).

@@ -76,6 +76,7 @@ final class UlaqCoreTests: XCTestCase {
 
   func testExtractNidSupportsDirectNestedAndPayloadJson() {
     XCTAssertEqual(UlaqClient.extractNid(from: ["nid": "haber-1187081"]), "haber-1187081")
+    XCTAssertEqual(UlaqClient.extractNid(from: ["nid": "order.42:v1"]), "order.42:v1")
     XCTAssertEqual(UlaqClient.extractNid(from: ["data": ["nid": " ilan-87233 "]]), "ilan-87233")
     XCTAssertEqual(
       UlaqClient.extractNid(from: ["payload": "{\"nid\":\"local-42\",\"type\":\"news\"}"]),
@@ -108,5 +109,59 @@ final class UlaqCoreTests: XCTestCase {
     // Cleanup test state.
     UlaqConfig.removePending(delItem)
     UlaqConfig.clearSentReceipts()
+  }
+
+  func testRecallActionDetectionAndParsing() {
+    XCTAssertTrue(UlaqCore.isRecallNotification(["ulaq_action": "cancel"]))
+    XCTAssertTrue(UlaqCore.isRecallNotification(["data": ["ulaq_action": " CANCEL "]]))
+    XCTAssertFalse(UlaqCore.isRecallNotification(["nid": "haber-1"]))
+
+    let parsed1 = UlaqClient.parseCancelTarget(from: [
+      "ulaq_action": "cancel",
+      "ulaq_cancel_tag": "tag_1",
+      "ulaq_cancel_nid": "nid_1",
+    ])
+    XCTAssertEqual(parsed1.tag, "tag_1")
+    XCTAssertEqual(parsed1.nid, "nid_1")
+
+    let parsed2 = UlaqClient.parseCancelTarget(from: [
+      "data": [
+        "ulaq_action": "cancel",
+        "ulaq_cancel_tag": "tag_2",
+        "ulaq_cancel_nid": "nid_2",
+      ],
+    ])
+    XCTAssertEqual(parsed2.tag, "tag_2")
+    XCTAssertEqual(parsed2.nid, "nid_2")
+  }
+
+  func testForegroundPresentationOptionDefaultsAndToggle() {
+    UlaqConfig.defaults().removeObject(forKey: UlaqConfig.showForegroundNotificationsKey)
+    XCTAssertTrue(UlaqCore.isShowForegroundNotifications())
+
+    UlaqCore.setShowForegroundNotifications(false)
+    XCTAssertFalse(UlaqCore.isShowForegroundNotifications())
+    #if canImport(UserNotifications)
+    XCTAssertTrue(UlaqCore.foregroundPresentationOptions().isEmpty)
+    #endif
+
+    UlaqCore.setShowForegroundNotifications(true)
+    XCTAssertTrue(UlaqCore.isShowForegroundNotifications())
+    #if canImport(UserNotifications)
+    XCTAssertFalse(UlaqCore.foregroundPresentationOptions().isEmpty)
+    XCTAssertTrue(UlaqCore.foregroundPresentationOptions(for: ["ulaq_action": "cancel"]).isEmpty)
+    #endif
+
+    let silentBanner = UlaqForegroundOptions(enabled: true, alert: true, sound: false, badge: false)
+    UlaqCore.setForegroundOptions(silentBanner)
+    XCTAssertEqual(UlaqCore.foregroundOptions(), silentBanner)
+    #if canImport(UserNotifications)
+    let opts = UlaqCore.foregroundPresentationOptions()
+    XCTAssertFalse(opts.contains(.sound))
+    XCTAssertFalse(opts.contains(.badge))
+    XCTAssertFalse(opts.isEmpty)
+    #endif
+
+    UlaqCore.setForegroundOptions(UlaqForegroundOptions())
   }
 }
